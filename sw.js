@@ -1,26 +1,49 @@
-// Offline support: precache the app shell, serve from cache first, refresh the cache in the background.
-// Bump VERSION on every deploy so phones pick up the new files.
-const VERSION = 'physique-v5';
+// Offline support: the whole app is stored on install and served from there.
+// Bump VERSION on every deploy so phones pick up the new files. Files are never refreshed one by one,
+// because modules from two versions must not run together.
+const VERSION = 'physique-v6';
 const ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
+  'js/anatomy.js',
   'js/app.js',
-  'js/data.js',
-  'js/engine.js',
-  'js/store.js',
   'js/body.js',
   'js/charts.js',
-  'js/sync.js',
+  'js/ctx.js',
+  'js/data.js',
+  'js/engine.js',
+  'js/library.js',
+  'js/planner.js',
+  'js/recovery.js',
+  'js/science.js',
+  'js/store.js',
   'js/sync-config.js',
+  'js/sync.js',
+  'js/views/library.js',
+  'js/views/muscles.js',
+  'js/views/onboarding.js',
+  'js/views/plan.js',
+  'js/views/progress.js',
+  'js/views/science.js',
+  'js/views/settings.js',
+  'js/views/today.js',
+  'js/views/workout.js',
+  'js/exercises/arms.js',
+  'js/exercises/back.js',
+  'js/exercises/chest.js',
+  'js/exercises/core.js',
+  'js/exercises/legs_back.js',
+  'js/exercises/legs_front.js',
+  'js/exercises/shoulders.js',
   'icons/apple-touch-icon.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', event => {
@@ -35,13 +58,8 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
-    caches.open(VERSION).then(async cache => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const fresh = fetch(req).then(res => {
-        if (res.ok) cache.put(req, res.clone());
-        return res;
-      }).catch(() => cached);
-      return cached || fresh;
-    }),
+    caches.open(VERSION)
+      .then(cache => cache.match(req, { ignoreSearch: true }))
+      .then(cached => cached || fetch(req)),
   );
 });

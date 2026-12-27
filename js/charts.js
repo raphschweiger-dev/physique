@@ -95,3 +95,20 @@ export function weekBars(weeks, { width = 300, height = 64 } = {}) {
     }).join('')}
   </svg>`;
 }
+
+// Readiness after a session, hour by hour: yours against a typical lifter's, with the "ready" line.
+export function recoveryChart(mine, typical, { width = 320, height = 150, ready = 0.85, hours = 96, learned = true } = {}) {
+  const pad = { l: 36, r: 12, t: 10, b: 24 };
+  const X = h => pad.l + (h / hours) * (width - pad.l - pad.r), Y = v => pad.t + (1 - v) * (height - pad.t - pad.b);
+  const path = f => Array.from({ length: 49 }, (_, i) => { const h = (i / 48) * hours; return `${i ? 'L' : 'M'}${X(h).toFixed(1)} ${Y(f(h)).toFixed(1)}`; }).join('');
+  const cross = f => { for (let h = 0; h <= hours; h++) if (f(h) >= ready) return h; return null; };
+  const at = cross(mine);
+  return `<svg class="rc" viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="Readiness over ${hours} hours. ${at == null ? `Not back to ${Math.round(ready * 100)}% within ${hours} hours` : `Back to ${Math.round(ready * 100)}% after about ${at} hours`}.">
+    ${[0, 0.5, 1].map(v => `<line class="lc-grid" x1="${pad.l}" x2="${width - pad.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="lc-tick" x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join('')}
+    ${[0, 24, 48, 72, 96].map(h => `<text class="lc-tick" x="${X(h)}" y="${height - 6}" text-anchor="${h === 0 ? 'start' : h === hours ? 'end' : 'middle'}">${h ? `${h} h` : 'after'}</text>`).join('')}
+    <line class="rc-ready" x1="${pad.l}" x2="${width - pad.r}" y1="${Y(ready)}" y2="${Y(ready)}"/>
+    <path class="rc-typ" d="${path(typical)}"/>
+    ${learned ? `<path class="lc-line" d="${path(mine)}"/>${at != null ? `<circle class="lc-dot" cx="${X(at)}" cy="${Y(ready)}" r="4.5"/>` : ''}` : ''}
+  </svg>
+  <div class="legend rc-legend">${learned ? '<span class="lg-item"><span class="lg-line you"></span>You</span>' : ''}<span class="lg-item"><span class="lg-line typ"></span>Typical</span><span class="lg-item"><span class="lg-line rdy"></span>Ready (${Math.round(ready * 100)}%)</span></div>`;
+}

@@ -3,13 +3,15 @@
 // Workouts merge by id (they never change once saved); the rest of the state is
 // last-writer-wins. The workout in progress and the backup date stay on each device.
 import { FIREBASE } from './sync-config.js';
-import { SPLITS } from './data.js';
+import { setCustom } from './library.js';
+import { migrate } from './store.js';
 
 const META_KEY = 'physique.sync';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0/O or 1/I to mix up
 const CODE_LEN = 20;
 const EPOCH = '1970-01-01T00:00:00Z';
-const SYNCED_KEYS = ['onboarded', 'profile', 'settings', 'priorities', 'meso', 'planWeek', 'exPrefs', 'measurements', 'fatigue'];
+const SYNCED_KEYS = ['version', 'onboarded', 'profile', 'settings', 'priorities', 'meso', 'planWeek', 'plan', 'offsets', 'adaptLog', 'recovery',
+  'calibratedAt', 'exPrefs', 'favs', 'hidden', 'custom', 'measurements', 'fatigue', 'seen', 'deleted'];
 const SYNCED_AT = { fieldPath: 'syncedAt', setToServerValue: 'REQUEST_TIME' };
 
 export class SyncError extends Error {
@@ -40,7 +42,8 @@ export const hasInvite = () => Boolean(meta.invite);
 // 32 letters divide 256 evenly, so every character is equally likely: 100 bits of randomness.
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(CODE_LEN))].map(b => ALPHABET[b % 32]).join('');
 
-const subset = s => Object.fromEntries(SYNCED_KEYS.map(k => [k, s[k]]));
+// meso.offsets is only there for devices that haven't updated from version 1 yet; it expects the field.
+const subset = s => ({ ...Object.fromEntries(SYNCED_KEYS.map(k => [k, s[k]])), meso: { ...s.meso, offsets: {} } });
 function hash(obj) {
   const str = JSON.stringify(obj);
   let h = 5381;
@@ -136,14 +139,40 @@ function mergeMeasurements(a = [], b = []) {
   return [...byDate.values()].sort((x, y) => String(x.date).localeCompare(String(y.date)));
 }
 
+// Recovery ratings are only ever added, so both devices' ratings count.
+function mergeRecovery(a = [], b = []) {
+  const byKey = new Map([...a, ...b].map(r => [`${r.m}:${r.t}`, r]));
+  return [...byKey.values()].sort((x, y) => x.t - y.t);
+}
+
+// Lists that only grow are merged whichever side is newer, so nothing you logged gets lost.
+// Returns true when this device had entries the cloud doesn't have yet.
+function mergeLists(s, remote) {
+  const extra = ['measurements', 'recovery', 'deleted'].map(k => [k, (remote[k] || []).length]);
+  s.measurements = mergeMeasurements(s.measurements, remote.measurements);
+  s.recovery = mergeRecovery(s.recovery, remote.recovery);
+  s.deleted = [...new Set([...(s.deleted || []), ...(remote.deleted || [])])];
+  s.sessions = s.sessions.filter(x => !s.deleted.includes(x.id));
+  return extra.some(([k, n]) => s[k].length > n);
+}
+
 function applyState(s, remote) {
-  const measurements = mergeMeasurements(s.measurements, remote.measurements);
-  for (const k of SYNCED_KEYS) if (k in remote) s[k] = remote[k];
-  s.measurements = measurements;
+  setCustom(remote.custom || s.custom || []);
+  // A device that still runs an older app version writes the older format: upgrade it, and take only what it
+  // knows about. Its weekly set changes used to live inside meso.
+  const old = (remote.version || 1) < 2, r = migrate({ ...remote, sessions: [], active: null });
+  const { measurements, recovery, deleted } = s;
+  for (const k of SYNCED_KEYS) if (k !== 'version' && (k in remote || (old && k === 'offsets'))) s[k] = r[k];
+  if (old) s.plan = null;
+  Object.assign(s, { measurements, recovery, deleted });
+  const extra = mergeLists(s, remote);
+  setCustom(s.custom);
+  // An empty hash makes the next push send the merged state back.
+  meta.stateHash = extra ? null : hash(subset(s));
 }
 
 function addSessions(s, incoming) {
-  const have = new Set(s.sessions.map(x => x.id));
+  const have = new Set([...s.sessions.map(x => x.id), ...(s.deleted || [])]);
   const fresh = incoming.filter(x => !have.has(x.id));
   if (fresh.length) {
     s.sessions.push(...fresh);
@@ -154,7 +183,7 @@ function addSessions(s, incoming) {
 
 // A day finished on any device counts as done for the current training week.
 function reconcileWeek(s) {
-  const n = SPLITS[s.settings.daysPerWeek]?.length || 0;
+  const n = s.settings.daysPerWeek;
   const done = new Set(s.planWeek.done);
   for (const x of s.sessions) if (x.planWeek === s.planWeek.index && x.dayIndex < n) done.add(x.dayIndex);
   s.planWeek.done = [...done];
@@ -174,10 +203,9 @@ async function pull(s) {
     if (!localWins) {
       applyState(s, remote.state);
       meta.stateDirty = false;
-      meta.stateHash = hash(subset(s));
       meta.stateUpdatedAt = remote.updatedAt;
       changed = true;
-    }
+    } else { mergeLists(s, remote.state); changed = true; }
     meta.stateServerTime = remote.syncedAt;
   }
   const { docs, readTime } = await fetchSessions(meta.lastPull);
@@ -269,7 +297,6 @@ export async function join(input, s) {
   if (!remote) throw new SyncError('missing', 'No synced log found for this code. Check it on your other device.');
   meta = { code: c, invite: remote.invite, pushed: [], stateDirty: false, stateUpdatedAt: remote.updatedAt, stateServerTime: remote.syncedAt };
   applyState(s, remote.state);
-  meta.stateHash = hash(subset(s));
   saveMeta();
   return enqueue(async () => { await pull(s); await push(s); }, { rethrow: true });
 }

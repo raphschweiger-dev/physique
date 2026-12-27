@@ -13,21 +13,26 @@ After the first visit it works offline, so a bad gym connection doesn't matter.
 
 ## What it does
 
-- **Builds your week.** Pick 2–6 training days. You get a split with sets per muscle, effort targets and rest
-  times that fit your session length. You can change the number of days anytime and keep your history.
-- **Gym, Home or Anywhere.** Before each workout, pick where you are. Home uses the equipment you own.
-  Anywhere needs nothing but bodyweight, a door and maybe a chair. Every location trains the same
-  muscles with the same weekly sets; only the exercises change.
-- **Muscle priorities.** Start from Upper-body focus, Balanced or Lower-body focus, then set each muscle to
-  Priority, Grow, Maintain or Indirect.
-- **Progressive overload.** Every exercise shows what you did last time and what to beat today. Hit the top of
-  the rep range on every set and it adds weight. When you run out of heavier weights, it makes the
-  exercise harder instead: slower reps, pauses, 1½ reps, harder variations.
-- **Tracks every muscle.** A front/back body heatmap and weekly volume per muscle. Helper muscles count as half
-  a set.
-- **Adjusts to you.** A 10-second check-in after each workout fine-tunes next sets per muscle. Volume and
-  effort build over a 5-week block, then a lighter week clears fatigue, or earlier if performance drops.
-- **Progress.** Strength charts per exercise, personal records, bodyweight and body measurements.
+- **Learns how fast you recover.** Tap how recovered a muscle feels, from Wrecked to Fresh. The app combines your
+  answers with your logged lifts and estimates, muscle by muscle, how many hours you need. It always shows how
+  sure it is.
+- **Two calibration weeks.** Moderate, steady training plus a one-minute check-in a day. After that the plan is
+  rebuilt around your recovery. The learning never stops.
+- **Builds your week.** Pick 2–6 days, your weekdays and your session length. The planner fills every suitable split
+  set by set, scores it on weekly sets, spacing, recovery and time, and picks the best. You can choose another split,
+  swap exercises, move them or change their sets.
+- **Checks the plan.** Which muscles are trained directly, which fall short, which get too much in one session, which
+  won't be recovered in time, and whether each day fits.
+- **Muscle map.** 22 muscles, front and back, in three views: recovery now or in 1–2 days, sets this week, and how
+  fast each muscle recovers.
+- **976 exercises.** Machines, cables, barbells, dumbbells, kettlebells, bands, rings and bodyweight, each with a cue, the
+  muscles it trains and a rating for muscle growth. Hide what your gym doesn't have, or add your own.
+- **Smart rest timer.** 2½–3 minutes for big lifts, about 1½ for the rest. Longer when your reps fall off fast.
+- **Progressive overload.** Every exercise shows last time and what to beat today.
+- **Adjusts slowly.** Your strength trend decides whether a muscle gets more or fewer weekly sets. The app tells you
+  every time it changes something.
+- **Gym, Home or Anywhere.** Every place trains the same muscles, only the exercises change.
+- **Progress.** Strength per muscle and exercise, records, body weight, measurements and a protein target.
 
 ## Your data
 
@@ -43,22 +48,59 @@ private. *Manage…* lets you switch codes, make a new code if yours got out, tu
 
 ## The science behind it
 
-| Topic | Default | Research |
-|---|---|---|
-| Volume | 10–20+ hard sets per muscle per week, helper muscles count ½ | Schoenfeld 2017, Pelland 2024 |
-| Frequency | each muscle at least twice a week | Schoenfeld 2016 |
-| Effort | stop 0–3 reps before failure | Robinson 2024 |
-| Reps | 6–12 on big lifts, 10–20 on isolation, up to 30 with light weights | Schoenfeld 2017, Lasevicius 2018 |
-| Exercise choice | load the muscle in its stretched position | Maeo 2021/2023, Pedrosa 2022 |
-| Rest | 2–3 min big lifts, ~1.5 min isolation | Schoenfeld 2016, Singer 2024 |
-| Progression | add reps, then weight | Plotkin 2022 |
+The app has a **Science** page (Settings → The science) with 22 questions, plain answers, a grade for how solid the evidence
+is, and 62 linked studies. In short:
 
-No plan is perfect for everyone, so these are starting points that your logs and check-ins adjust.
+| Question | Answer | Main sources |
+|---|---|---|
+| Sets per week | 10–20 hard sets per muscle, helpers count ½ | Pelland 2026, ACSM 2026 |
+| Sets per exercise | 2–4 all work, up to about 11 per muscle and session | Krieger 2010, Remmert 2026 |
+| Range of motion | full reps; long partials equal them, short partials are worse | Gschneidner 2025, Wolf 2025 |
+| Effort | 1–2 reps short of failure | Refalo 2024, Robinson 2024 |
+| Rest | 1½–2 min for small exercises, 2½–3 for big lifts | Singer 2024, Rosa 2023 |
+| Frequency | whatever fits your sets, usually twice or more | Pelland 2026 |
+| Easy weeks | only when your log calls for one | Coleman 2024 |
+
+Where no study gives a number, the page says that it is the app's own rule.
+
+### The recovery model
+
+A session with *n* hard sets lowers a muscle's readiness, which then comes back exponentially. Two numbers are personal
+for each muscle: how hard a set hits it and how fast it comes back. They are fitted with Bayesian grids. The start is a
+typical value from the literature, your own average across muscles is learned along the way, and answers count as
+bands ("Almost" is not exactly 80%). It also learns if you never answer "Fresh". Lifts count as evidence too: weaker
+than expected means less recovered.
+
+Tested on simulated lifters whose true recovery is known (`tests/sim.js`):
+
+| Data | Average error cut, against typical values | True value inside the shown range |
+|---|---|---|
+| 2 weeks, daily check-in | 40% | 83% |
+| 2 weeks, only before workouts | 17% | 84% |
+| 6 weeks, daily check-in | 62% | 84% |
+
+The ranges are meant to hold the true value 80% of the time. This shows the method works if people recover roughly like the
+model assumes. It is not a trial on real people, and better recovery estimates have not been shown to build more muscle.
 
 ## For developers
 
 Plain HTML, CSS and JavaScript with no build step. Serve the folder with any static web server.
-When you change files, bump `VERSION` in `sw.js` so installed copies pick up the update.
+When you change files, bump `VERSION` in `sw.js` so installed copies pick up the update. New files also go into its
+`ASSETS` list.
+
+Run the tests with `npm test` (Node 22 or newer, nothing to install).
+
+| File | What's in it |
+|---|---|
+| `js/data.js` | muscles, movements, splits, starting values |
+| `js/exercises/`, `js/library.js` | the exercise library and search |
+| `js/recovery.js` | the recovery model |
+| `js/planner.js` | plan builder and plan check |
+| `js/engine.js` | workouts, progression, rest, weekly review |
+| `js/science.js` | the questions and studies |
+| `js/views/`, `js/app.js` | screens and actions |
+
+The muscle map drawings are adapted from an MIT-licensed project, see `js/anatomy.LICENSE.txt`.
 
 Sync uses Firestore's REST API. To run your own: create a free Firebase project with a Firestore
 database, publish `firestore.rules` with your own invite key in place of `YOURINVITEKEY` (in the
