@@ -27,7 +27,7 @@ const mapCard = (cls, label, title, steps, extra = '') => `<section class="card 
 function recoveryMode() {
   const t = Date.now() + ui.ahead * HOUR, r = R.readiness(S, t);
   const cls = Object.fromEntries(MUSCLES.map(m => [m.id, recoveryStep(r[m.id]).cls]));
-  const list = MUSCLES.map(m => m.id).filter(m => r[m] < 0.97).sort((a, b) => r[a] - r[b]);
+  const list = MUSCLES.map(m => m.id).filter(m => r[m] < R.READY).sort((a, b) => r[a] - r[b]);
   return `${mapCard(cls, m => `${MUSCLE[m].name}: ${recoveryStep(r[m]).label}, ${pct(r[m])}`, 'Muscle map: estimated recovery', RECOVERY_STEPS,
     seg('ui.ahead', [[0, 'Now'], [24, 'In 1 day'], [48, 'In 2 days']], { numeric: true, small: true, label: 'Time' }))}
     <button class="btn ghost big slim" data-act="rate-all">Rate how you feel</button>
