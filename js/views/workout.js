@@ -49,6 +49,8 @@ function exerciseCard(a, e, i) {
     ${t.upgrade ? `<button class="btn small ghost upgrade" data-act="upgrade" data-i="${i}">${icon('up', 16)} Switch to ${esc(EXERCISE[t.upgrade].name)}</button>` : ''}
     ${hurts ? `<div class="stall">${icon('warn', 16)} You marked joint pain here twice. Try another exercise with the swap button.</div>`
       : stall ? `<div class="stall">${icon('warn', 16)} No new best in ${E.stallCount(S, ex.id)} workouts. Check sleep and food first, then try another exercise.</div>` : ''}
+    ${S.notes[ex.id] ? `<p class="my-note">${esc(S.notes[ex.id])}</p>` : ''}
+    <div class="prep" id="prep-${i}">${prepLine(a, i)}</div>
     <div class="sets" role="table" aria-label="Sets">
       <div class="set-row head" role="row"><span>Set</span><span>${optional ? '+kg' : 'kg'}</span><span>Reps</span><span title="Reps left in reserve">Left</span><span></span></div>
       ${e.sets.map((s, j) => setRow(i, j, s, optional)).join('')}
@@ -61,6 +63,15 @@ function exerciseCard(a, e, i) {
     ${showCue ? `<p class="cue">${esc(ex.cue)}${level ? ` <b>${esc(TECHNIQUE_LEVELS[level].cue)}</b>` : ''}${ex.slot === 'calf' ? ' <b>Optional: when you can’t finish a full rep, keep going in the bottom half.</b>' : ''}
       ${rest.learned > 0 ? `<br>Rest is ${REST.step} s longer than usual, because your reps dropped fast here in two of the last three workouts.` : rest.learned < 0 ? '<br>Rest is a bit shorter than usual, because your reps hardly dropped here lately.' : ''}</p>` : ''}
   </article>`;
+}
+
+// Warm-up sets and the plates to load, from the weight of the next set. Gone once you've started.
+export function prepLine(a, i) {
+  const e = a.exercises[i], ex = EXERCISE[e.exId], next = e.sets.find(s => !s.done);
+  if (!next) return '';
+  const warm = a.exercises.slice(0, i).some(x => EXERCISE[x.exId] && E.exerciseMap(EXERCISE[x.exId])[e.muscle] >= 0.5);
+  const sets = e.sets.some(s => s.done) ? [] : E.warmups(S, ex, next.w, warm, a.loc), plates = E.platesPerSide(ex, next.w);
+  return `${sets.length ? `<span><b>Warm-up</b> ${sets.map(s => `${E.fmtKg(s.w)} kg × ${s.reps}`).join(', ')}</span>` : ''}${plates ? `<span><b>Per side</b> ${plates.map(p => E.fmtKg(p)).join(' + ')} (20 kg bar)</span>` : ''}`;
 }
 
 function setRow(i, j, s, optional) {

@@ -11,7 +11,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0/O or 1/I to mix u
 const CODE_LEN = 20;
 const EPOCH = '1970-01-01T00:00:00Z';
 const SYNCED_KEYS = ['version', 'onboarded', 'profile', 'settings', 'priorities', 'meso', 'planWeek', 'plan', 'offsets', 'adaptLog', 'recovery',
-  'calibratedAt', 'exPrefs', 'favs', 'hidden', 'custom', 'measurements', 'fatigue', 'seen', 'deleted'];
+  'calibratedAt', 'exPrefs', 'splits', 'notes', 'favs', 'hidden', 'custom', 'measurements', 'fatigue', 'seen', 'deleted'];
 const SYNCED_AT = { fieldPath: 'syncedAt', setToServerValue: 'REQUEST_TIME' };
 
 export class SyncError extends Error {

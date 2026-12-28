@@ -310,6 +310,16 @@ export function steadyReadiness(est, sessions) {
   });
 }
 
+// The same for a fixed set of training days, made to be called many times: x = sets on each day → readiness
+// at the start of each day.
+export function weekModel(est, hours) {
+  const k = hours.map(h => hours.map(o => [0, 1, 2].reduce((t, w) => (h - o + w * 168 > 0 ? t + Math.exp(-(h - o + w * 168) / est.tau) : t), 0) * A * est.a));
+  return x => {
+    const g = x.map(n => (n > 0 ? hit(n) : 0));
+    return k.map(row => { let f = 0; for (let j = 0; j < g.length; j++) f += g[j] * row[j]; return f < 1 ? 1 - f : 0; });
+  };
+}
+
 // Which muscles are worth asking about now: where plausible versions of you disagree most.
 export function askNext(state, { max = 6, t = Date.now() } = {}) {
   const f = fit(state), D = doses(state), out = [];

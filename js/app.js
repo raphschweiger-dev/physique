@@ -3,15 +3,16 @@ import { PRESETS, SLOTS, LOCATIONS, MUSCLE_SLOTS, REST } from './data.js';
 import { EXERCISE, setCustom } from './library.js';
 import * as E from './engine.js';
 import * as R from './recovery.js';
-import { weekdaysOf } from './planner.js';
+import { weekdaysOf, isOwn, compareDays } from './planner.js';
 import * as store from './store.js';
 import * as sync from './sync.js';
 import { bindLineCharts } from './charts.js';
 import { S, setState, ui, esc, num, icon, plural, setPath, getPath, rootFor, sheetHead } from './ctx.js';
 import { viewToday, startSheet, switchLocSheet, pickDaySheet, finishSheet, summarySheet, rateAllSheet, ratedSince, setExName } from './views/today.js';
-import { viewWorkout, swapSheet, elapsed } from './views/workout.js';
+import { viewWorkout, swapSheet, elapsed, prepLine } from './views/workout.js';
 import { viewMuscles, muscleSheet, calibrationSheet } from './views/muscles.js';
-import { viewPlan, planSlotSheet, splitSheet, prioritiesSheet, NEXT_TIER } from './views/plan.js';
+import { viewPlan, planSlotSheet, prioritiesSheet, NEXT_TIER } from './views/plan.js';
+import { splitSheet, openSplits, dayCompareSheet, viewSplitEditor, newDraft, draftKey, draftFrom, draftDays, partners } from './views/split.js';
 import { viewLibrary, libraryList, exerciseSheet, customSheet } from './views/library.js';
 import { viewProgress, measureSheet, sessionSheet } from './views/progress.js';
 import { viewSettings, updateSyncStatus, syncOnSheet, syncManageSheet, syncRotateSheet, syncJoinSheet, syncCodeSheet, eraseSheet } from './views/settings.js';
@@ -35,11 +36,12 @@ const save = () => {
 };
 const commit = () => { save(); render(); };
 
-function toast(msg) {
-  $toast.textContent = msg;
+function toast(msg, button = null) {
+  $toast.innerHTML = `${esc(msg)}${button ? ` <button class="link" data-act="${button.act}">${esc(button.label)}</button>` : ''}`;
   $toast.classList.add('show');
+  $toast.classList.toggle('tap', Boolean(button));
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => $toast.classList.remove('show', 'tap'), button ? 15000 : 2600);
 }
 
 const open = (type, data = {}) => { ui.sheet = { type, ...data }; renderSheet(); renderTimer(); };
@@ -83,13 +85,15 @@ async function runSync() {
 // ---------- rendering ----------
 
 const TABS = [['today', 'Today'], ['muscles', 'Muscles'], ['plan', 'Plan'], ['progress', 'Progress'], ['settings', 'Settings']];
-const VIEWS = { today: () => (S.active ? viewWorkout() : viewToday()), muscles: viewMuscles, plan: viewPlan, progress: viewProgress, settings: viewSettings, library: viewLibrary, science: viewScience };
+const VIEWS = { today: () => (S.active ? viewWorkout() : viewToday()), muscles: viewMuscles, plan: viewPlan, progress: viewProgress, settings: viewSettings, library: viewLibrary, science: viewScience, split: viewSplitEditor };
+const PAGES = ['library', 'science', 'split'];
 
 function whatsNewSheet() {
   return `${sheetHead('Physique learned a lot', 'New version')}
     <ul class="points big">
       <li><b>Recovery.</b> Tap how recovered a muscle feels. The app learns how fast each one recovers and plans around it.</li>
       <li><b>A new planner.</b> It spreads sets so muscles are ready again, and shows a check of the whole plan.</li>
+      <li><b>Your own split.</b> One made for you, more ready-made ones, or draw your own. You can also choose how often each muscle is trained.</li>
       <li><b>Every exercise.</b> Almost 1,000 to search, swap in or mark as not at your gym.</li>
       <li><b>Smarter rest.</b> The timer adapts when your reps drop too fast.</li>
     </ul>
@@ -108,7 +112,7 @@ function confirmSheet() {
 const SHEETS = {
   start: startSheet, switchLoc: switchLocSheet, pickDay: pickDaySheet, swap: swapSheet, finish: finishSheet, summary: summarySheet, rateAll: rateAllSheet,
   confirm: confirmSheet, muscle: muscleSheet, exercise: exerciseSheet, measure: measureSheet, session: sessionSheet, priorities: prioritiesSheet,
-  planSlot: planSlotSheet, splits: splitSheet, calibration: calibrationSheet, custom: customSheet, whatsNew: whatsNewSheet,
+  planSlot: planSlotSheet, splits: splitSheet, dayCompare: dayCompareSheet, calibration: calibrationSheet, custom: customSheet, whatsNew: whatsNewSheet,
   syncJoin: syncJoinSheet, syncCode: syncCodeSheet, syncOn: syncOnSheet, syncManage: syncManageSheet, syncRotate: syncRotateSheet, erase: eraseSheet,
 };
 
@@ -142,7 +146,7 @@ function render() {
 }
 
 function openPage(tab) {
-  ui.back = ui.tab in VIEWS && !['library', 'science'].includes(ui.tab) ? ui.tab : ui.back;
+  ui.back = ui.tab in VIEWS && !PAGES.includes(ui.tab) ? ui.tab : ui.back;
   ui.tab = tab;
   ui.sheet = null;
   render();
@@ -313,15 +317,46 @@ function eraseLocal() {
   location.reload();
 }
 
+// Use a split. Your own can have another number of days, which restarts the week.
+function useSplit(id, n = S.settings.daysPerWeek) {
+  S.settings.split = id;
+  if (n !== S.settings.daysPerWeek) {
+    Object.assign(S.settings, { daysPerWeek: n, weekdays: null });
+    S.planWeek.done = [];
+    ui.wd = null;
+  }
+  rebuild(true);
+  ui.sheet = null;
+  commit();
+  toast('New split is in');
+}
+// Ask first when a new plan would replace your own changes or restart the week.
+function replacePlan(go, n = S.settings.daysPerWeek) {
+  const days = n !== S.settings.daysPerWeek;
+  if (days && S.active) { toast('Finish or discard the current workout first'); return; }
+  if (!days && !S.plan.edited) { go(); return; }
+  openOver('confirm', { title: days ? `Switch to ${n} days a week?` : 'Replace the plan?', text: `${days ? 'You get a new plan and the week restarts.' : 'You get a new plan.'}${S.plan.edited ? ' Your changes to sets and exercises in the current plan are replaced.' : ''} Your history and exercise picks stay.`, yes: days ? 'Switch' : 'Replace', fn: go });
+}
+
 const slotOf = () => S.plan.days[ui.sheet.d].slots[ui.sheet.s];
 const edited = () => { S.plan.edited = true; commit(); };
 const toggleIn = (list, x) => (list.includes(x) ? list.filter(y => y !== x) : [...list, x]);
 
 // ---------- actions ----------
 
+let newWorker = null;      // a downloaded update that waits to take over
+
 const A = {
   go(el) { settle(); Object.assign(ui, { tab: el.dataset.tab, sheet: null, wd: null }); ui.lib.pick = null; render(); scrollTo(0, 0); },
-  'page-back'() { backPage(); },
+  // Everything is saved as you go, so reloading is safe, even during a workout.
+  'update-now'() {
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    newWorker?.postMessage('use-now');
+  },
+  'page-back'() {
+    if (ui.tab === 'split' && draftKey(ui.draft) !== ui.draft.saved) confirmThen('Leave without saving?', 'Your changes to this split are lost.', 'Leave', backPage, true);
+    else backPage();
+  },
   set(el) {
     const path = el.dataset.path, v = el.dataset.num ? +el.dataset.v : el.dataset.v;
     const [root, p] = rootFor(path);
@@ -356,6 +391,7 @@ const A = {
   'ob-finish'() {
     const o = ui.ob;
     S.settings.daysPerWeek = o.daysPerWeek;
+    S.settings.split = o.split;
     S.profile.experience = o.experience;
     S.profile.sessionMinutes = o.sessionMinutes;
     S.profile.bodyweight = num(o.bodyweight) > 0 ? num(o.bodyweight) : null;
@@ -513,8 +549,59 @@ const A = {
     }
     render();
   },
-  splits() { open('splits'); },
-  split(el) { S.settings.split = el.dataset.v; rebuild(true); ui.sheet = null; commit(); toast('New split is in'); },
+  'use-days'(el) { S.settings.weekdays = el.dataset.v.split(',').map(Number); ui.wd = null; commit(); toast('Training days changed'); },
+  'compare-days'() { open('dayCompare', { list: compareDays(S) }); },
+  splits() { open('splits', openSplits()); },
+  split(el) {
+    const own = S.splits.find(s => s.id === el.dataset.v);
+    replacePlan(() => useSplit(el.dataset.v, own?.days.length), own?.days.length);
+  },
+  'split-edit'(el) { ui.draft = newDraft(el.dataset.v); ui.draft.saved = draftKey(ui.draft); openPage('split'); },
+  'split-tick'(el) { const day = ui.draft.days[+el.dataset.d]; day.muscles = toggleIn(day.muscles, el.dataset.m); render(); },
+  'split-days'(el) { draftDays(+el.dataset.v); render(); },
+  'split-move'(el) {
+    const list = ui.draft.days, i = +el.dataset.d, j = i + +el.dataset.v;
+    [list[i], list[j]] = [list[j], list[i]];
+    render();
+  },
+  'split-save'() {
+    const { id, name, days } = ui.draft;
+    if (!days.some(d => d.muscles.length)) { toast('Tick at least one muscle'); return; }
+    replacePlan(() => {
+      const split = { id, name: name.trim() || 'My split', days: days.map((d, i) => ({ name: d.name.trim() || `Day ${i + 1}`, muscles: d.muscles })) };
+      S.splits = S.splits.some(s => s.id === id) ? S.splits.map(s => (s.id === id ? split : s)) : [...S.splits, split];
+      for (const m of days.flatMap(d => d.muscles)) if (S.priorities[m] === 'indirect') S.priorities[m] = 'maintain';
+      Object.assign(ui, { tab: 'plan', draft: null });
+      useSplit(id, days.length);
+      scrollTo(0, 0);
+    }, days.length);
+  },
+  'split-delete'() {
+    const { id } = ui.draft;
+    confirmThen('Delete this split?', isOwn(S) && S.settings.split === id ? 'Your plan switches to the split made for you. Your workouts stay.' : 'Your current plan stays as it is.', 'Delete', () => {
+      const used = S.settings.split === id;
+      S.splits = S.splits.filter(s => s.id !== id);
+      Object.assign(ui, { tab: 'plan', draft: null });
+      if (used) { S.settings.split = 'auto'; rebuild(true); }
+      commit();
+    }, true);
+  },
+  'freq-days'(el) { A.freq({ dataset: { m: el.dataset.m, v: el.dataset.f } }, null, el.dataset.v.split(',').map(Number)); },
+  freq(el, _, days = null) {
+    const f = +el.dataset.v, ms = partners(el.dataset.m), ready = S.settings.split !== 'auto' && f > 0;
+    if (!days && (S.settings.freq[el.dataset.m] || 0) === f) return;
+    const back = ui.sheet, go = () => {
+      if (days) { S.settings.weekdays = days; ui.wd = null; }
+      for (const m of ms) if (f) S.settings.freq[m] = f; else delete S.settings.freq[m];
+      if (ready) S.settings.split = 'auto';
+      rebuild(true);
+      ui.sheet = back;
+      commit();
+      toast('Plan updated');
+    };
+    if (ready || S.plan.edited) openOver('confirm', { title: ready ? 'Switch to a split made for you?' : 'Rebuild the plan?', text: `${ready ? 'Ready-made splits have fixed days. The split made for you can follow this choice.' : ''} The plan is rebuilt${S.plan.edited ? ' and your changes to sets and exercises are replaced' : ''}.`.trim(), yes: ready ? 'Switch' : 'Rebuild', fn: go });
+    else go();
+  },
   rebuild() {
     const go = () => { rebuild(true); commit(); toast('Plan rebuilt'); };
     if (S.plan.edited) confirmThen('Rebuild the plan?', 'Your changes to sets and exercises in this plan are replaced. Your exercise picks are kept as favourites for the new plan.', 'Rebuild', go); else go();
@@ -761,6 +848,12 @@ document.addEventListener('input', e => {
     ui.lib.limit = 40;
     document.getElementById('lib-list').innerHTML = libraryList();
   } else if (t.id === 'cx-name') ui.sheet.draft.name = t.value;
+  else if (t.id === 'split-name') ui.draft.name = t.value;
+  else if (t.dataset.splitDay) ui.draft.days[+t.dataset.splitDay].name = t.value;
+  else if (t.dataset.note) {
+    if (t.value.trim()) S.notes[t.dataset.note] = t.value.trim(); else delete S.notes[t.dataset.note];
+    save();
+  }
   else if (t.dataset.bind) {
     const [root, p] = rootFor(t.dataset.bind), raw = t.value.replace(',', '.');
     setPath(root, p, t.dataset.numeric ? (num(raw) > 0 ? num(raw) : getPath(root, p)) : (p === 'profile.bodyweight' ? (num(raw) > 0 ? num(raw) : null) : raw));
@@ -781,6 +874,8 @@ document.addEventListener('change', async e => {
     }
     save();
   }
+  if (t.dataset.in && S.active) document.getElementById(`prep-${t.dataset.i}`).innerHTML = prepLine(S.active, +t.dataset.i);
+  if (t.id === 'split-from' && t.value) { draftFrom(t.value); render(); }
   if (t.dataset.lib) { ui.lib[t.dataset.lib] = t.value; ui.lib.limit = 40; render(); }
   if (t.dataset.draft) {
     ui.sheet.draft[t.dataset.draft] = t.value;
@@ -809,7 +904,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSe
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w?.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Update installed. It loads next time you open the app.');
+        if (w.state === 'installed' && navigator.serviceWorker.controller) { newWorker = w; toast('A new version is ready.', { label: 'Update now', act: 'update-now' }); }
       });
     });
   }).catch(() => { /* offline support unavailable */ });

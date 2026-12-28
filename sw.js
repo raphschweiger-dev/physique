@@ -1,7 +1,7 @@
 // Offline support: the whole app is stored on install and served from there.
 // Bump VERSION on every deploy so phones pick up the new files. Files are never refreshed one by one,
 // because modules from two versions must not run together.
-const VERSION = 'physique-v6';
+const VERSION = 'physique-v7';
 const ASSETS = [
   './',
   'index.html',
@@ -28,6 +28,7 @@ const ASSETS = [
   'js/views/progress.js',
   'js/views/science.js',
   'js/views/settings.js',
+  'js/views/split.js',
   'js/views/today.js',
   'js/views/workout.js',
   'js/exercises/arms.js',
@@ -53,6 +54,9 @@ self.addEventListener('activate', event => {
       .then(() => self.clients.claim()),
   );
 });
+
+// The app's “Update now” button: switch to the new version right away instead of on the next start.
+self.addEventListener('message', event => { if (event.data === 'use-now') self.skipWaiting(); });
 
 self.addEventListener('fetch', event => {
   const req = event.request;

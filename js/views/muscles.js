@@ -9,6 +9,7 @@ import { weekBars, recoveryChart } from '../charts.js';
 import { S, ui, esc, icon, seg, meter, phasePill, tierOf, pct, plural, sheetHead, when, contentWidth, exLine, names } from '../ctx.js';
 import { rateRow, ratedSince } from './today.js';
 import { quality } from './workout.js';
+import { frequencySection } from './split.js';
 
 const HOUR = 36e5;
 const legend = steps => `<div class="legend">${steps.map(s => `<span class="lg-item"><span class="lg-sw ${s.cls}"></span>${s.label}</span>`).join('')}</div>`;
@@ -130,6 +131,7 @@ export function muscleSheet() {
     <h3 class="sub">Recovery after ${R.TYPICAL} hard sets</h3>
     ${recoveryChart(h => R.curve(e, R.TYPICAL, h), h => R.curve({ a: 1, tau: R.baseTau(m) }, R.TYPICAL, h), { width: contentWidth(36), ready: R.READY, learned: e.ratings >= MIN_RATINGS })}
     <p class="hint">${e.ratings >= MIN_RATINGS ? `About ${Math.round(e.hours)} hours for you (likely ${Math.round(e.lo)}–${Math.round(e.hi)}), typical is ${Math.round(e.typical)}. From ${plural(e.ratings, 'rating')} and your logged lifts.` : `Rated ${plural(e.ratings, 'time')} so far, so this is mostly the typical value.`} ${BASIS[RECOVERY[m].basis]}</p>
+    ${frequencySection(m, e, target)}
     <h3 class="sub">Priority</h3>
     <div class="seg small">${TIER_ORDER.map(t => `<button class="${tierOf(m) === t ? 'on' : ''}" aria-pressed="${tierOf(m) === t}" data-act="set" data-path="priorities.${m}" data-v="${t}">${t === 'indirect' ? 'Indirect' : TIERS[t].label}</button>`).join('')}</div>
     ${target ? `<div class="stepper"><span><b>Weekly sets</b><span class="muted">${adj ? `${adj > 0 ? '+' : ''}${adj} from the starting value` : 'starting value'}</span></span>

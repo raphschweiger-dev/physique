@@ -67,6 +67,7 @@ export function exerciseSheet() {
       <li><span>Rest</span><span>${fmtRest(E.restFor(S, ex).sec)}</span></li>
       <li><span>Where</span><span>${esc(locLabel(ex))}</span></li>
     </ul>
+    <label class="field"><span>Your note</span><textarea class="input note-in" rows="2" maxlength="300" data-note="${ex.id}" placeholder="Seat height, grip, which machine">${esc(S.notes[ex.id] || '')}</textarea></label>
     <h3 class="sub">Muscles</h3>
     <div class="map-small">${bodyMap(cls, { title: `Muscles trained by ${ex.name}` })}</div>
     <ul class="kv">${[[1, 'Counts 1 set'], [0.5, 'Counts ½ set'], [0.25, 'Counts ¼ set']].filter(([w]) => by(w)).map(([w, l]) => `<li><span>${l}</span><span>${esc(by(w))}</span></li>`).join('')}</ul>

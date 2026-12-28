@@ -18,9 +18,13 @@ After the first visit it works offline, so a bad gym connection doesn't matter.
   sure it is.
 - **Two calibration weeks.** Moderate, steady training plus a one-minute check-in a day. After that the plan is
   rebuilt around your recovery. The learning never stops.
-- **Builds your week.** Pick 2–6 days, your weekdays and your session length. The planner fills every suitable split
-  set by set, scores it on weekly sets, spacing, recovery and time, and picks the best. You can choose another split,
-  swap exercises, move them or change their sets.
+- **Builds your week.** Pick 2–6 days, your weekdays and your session length. The planner fills the week set by set and
+  scores it on weekly sets, spacing, recovery and time. You can swap exercises, move them or change their sets.
+- **A split made for you, or your own.** By default there is no template: every muscle goes on the days that suit its
+  recovery. Or pick one of 27 ready-made splits (push/pull/legs, upper/lower, full body and more), or draw your own by
+  ticking muscles per day while the app shows sets, recovery, minutes and score.
+- **How often to train a muscle.** Every muscle page answers “can I train it every 2 days?” from your recovery, and lets
+  you set 1–6 sessions a week. It also suggests better weekdays when yours sit too close together.
 - **Checks the plan.** Which muscles are trained directly, which fall short, which get too much in one session, which
   won't be recovered in time, and whether each day fits.
 - **Muscle map.** 22 muscles, front and back, in three views: recovery now or in 1–2 days, sets this week, and how
@@ -28,7 +32,8 @@ After the first visit it works offline, so a bad gym connection doesn't matter.
 - **976 exercises.** Machines, cables, barbells, dumbbells, kettlebells, bands, rings and bodyweight, each with a cue, the
   muscles it trains and a rating for muscle growth. Hide what your gym doesn't have, or add your own.
 - **Smart rest timer.** 2½–3 minutes for big lifts, about 1½ for the rest. Longer when your reps fall off fast.
-- **Progressive overload.** Every exercise shows last time and what to beat today.
+- **Progressive overload.** Every exercise shows last time and what to beat today, plus warm-up sets, the plates to
+  load, and your own notes such as the seat height.
 - **Adjusts slowly.** Your strength trend decides whether a muscle gets more or fewer weekly sets. The app tells you
   every time it changes something.
 - **Gym, Home or Anywhere.** Every place trains the same muscles, only the exercises change.
@@ -48,8 +53,8 @@ private. *Manage…* lets you switch codes, make a new code if yours got out, tu
 
 ## The science behind it
 
-The app has a **Science** page (Settings → The science) with 22 questions, plain answers, a grade for how solid the evidence
-is, and 62 linked studies. In short:
+The app has a **Science** page (Settings → The science) with 24 questions, plain answers, a grade for how solid the evidence
+is, and 65 linked studies. In short:
 
 | Question | Answer | Main sources |
 |---|---|---|
@@ -59,9 +64,19 @@ is, and 62 linked studies. In short:
 | Effort | 1–2 reps short of failure | Refalo 2024, Robinson 2024 |
 | Rest | 1½–2 min for small exercises, 2½–3 for big lifts | Singer 2024, Rosa 2023 |
 | Frequency | whatever fits your sets, usually twice or more; little effect of its own | Pelland 2026 |
+| Split | they all work with the same weekly sets | Ramos-Campo 2024 |
 | Easy weeks | only when your log calls for one | Coleman 2024 |
 
 Where no study gives a number, the page says that it is the app's own rule.
+
+### The split made for you
+
+The planner first fills every ready-made split for your number of days. From the best three and from an empty week it then
+searches on its own: it moves exercises, or half their sets, to other days and swaps them between days as long as the score
+rises. So its score is never below the best ready-made split for you. Don't expect a big jump: across 96 simulated lifters
+it gained 0.15 of 100 points on average and 1.4 at most, because the best ready-made split is usually close to ideal
+already. What it adds is freedom: ask for a number of sessions for a muscle, and the search builds the week around the days
+that leave it most recovered. No ready-made split can do that.
 
 ### The recovery model
 

@@ -70,3 +70,10 @@ test('ratings, workouts and deletions from both devices end up on both', async (
   assert.deepEqual(b.recovery.map(r => r.m), ['chest', 'lats', 'quads', 'abs']);
   assert.deepEqual(b.sessions.map(x => x.id), ['a2'], 'the deleted workout does not come back');
 });
+
+test('everything you save is synced, except what belongs to one device', async () => {
+  const fs = await import('node:fs'), { defaultState } = await import('../js/store.js');
+  const keys = fs.readFileSync(new URL('../js/sync.js', import.meta.url), 'utf8').match(/const SYNCED_KEYS = \[([\s\S]*?)\];/)[1].match(/'(\w+)'/g).map(x => x.slice(1, -1));
+  const local = ['sessions', 'active', 'lastBackup', 'createdAt'];   // workouts sync one by one
+  assert.deepEqual(Object.keys(defaultState()).filter(k => !keys.includes(k)).sort(), local.sort());
+});

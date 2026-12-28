@@ -245,34 +245,56 @@ const FULL = [...UPPER, ...LOWER];
 const PUSH = [...CHEST, 'delts_front', 'delts_side', 'triceps'];
 const PULL = [...BACK, 'delts_rear', 'biceps', 'forearms'];
 
-// Candidate weeks per number of training days: which muscles may be trained directly on which day.
-// The planner fills every candidate, scores it for your recovery, time and priorities, and picks the best.
+const PUSH_LEGS = [...PUSH, 'quads', 'adductors', 'calves', 'abs'];
+const PULL_LEGS = [...PULL, 'hamstrings', 'glutes', 'abductors', 'lower_back', 'tibialis', 'obliques', 'abs', 'calves'];
+const TORSO = [...CHEST, ...BACK, ...DELTS, ...CORE];
+const LIMBS = [...LEGS, ...ARMS];
+const CHEST_BACK = [...CHEST, ...BACK];
+const DELTS_ARMS = [...DELTS, ...ARMS, ...CORE];
+const LEGS_DELTS = [...LOWER, 'delts_side', 'delts_rear'];
+
+// Ready-made weeks per number of training days: which muscles may be trained directly on which day.
+// The planner fills them for your recovery, time and priorities and scores each. The split made for you
+// (planner.tailorSplit) and your own splits (state.splits) don't come from here.
 const day = (name, muscles) => ({ name, muscles });
+const abc = (n, ...list) => 'ABCDEF'.slice(0, n).split('').flatMap(x => list.map(([name, ms]) => day(`${name} ${x}`, ms)));
 export const SPLITS = {
   2: [
-    { id: 'full2', name: 'Full body', days: [day('Full Body A', FULL), day('Full Body B', FULL)] },
-    { id: 'ul2', name: 'Upper / lower', days: [day('Upper', UPPER), day('Lower', LOWER)] },
+    { id: 'full2', name: 'Full body', note: 'Everything twice a week', days: abc(2, ['Full Body', FULL]) },
+    { id: 'pp2', name: 'Push + quads / pull + hamstrings', note: 'Half of the body per day', days: [day('Push + Quads', PUSH_LEGS), day('Pull + Hamstrings', PULL_LEGS)] },
+    { id: 'ul2', name: 'Upper / lower', note: 'Each half once a week', days: [day('Upper', UPPER), day('Lower', LOWER)] },
   ],
   3: [
-    { id: 'full3', name: 'Full body', days: [day('Full Body A', FULL), day('Full Body B', FULL), day('Full Body C', FULL)] },
-    { id: 'ulf3', name: 'Upper / lower / full', days: [day('Upper', UPPER), day('Lower', LOWER), day('Full Body', FULL)] },
-    { id: 'ppl3', name: 'Push / pull / legs', days: [day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER)] },
+    { id: 'full3', name: 'Full body', note: 'Everything three times a week', days: abc(3, ['Full Body', FULL]) },
+    { id: 'ulf3', name: 'Upper / lower / full', note: 'Everything twice a week', days: [day('Upper', UPPER), day('Lower', LOWER), day('Full Body', FULL)] },
+    { id: 'ppl3', name: 'Push / pull / legs', note: 'Everything once a week', days: [day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER)] },
+    { id: 'cba3', name: 'Chest + back / legs / delts + arms', note: 'Everything once, arms get a second hit from pressing and rowing', days: [day('Chest + Back', CHEST_BACK), day('Legs', LOWER), day('Delts + Arms', DELTS_ARMS)] },
   ],
   4: [
-    { id: 'hybrid4', name: 'Upper + legs with arms', days: [day('Upper A', UPPER), day('Legs + Arms', [...LOWER, ...ARMS]), day('Upper B', UPPER), day('Legs + Delts', [...LOWER, 'delts_side', 'delts_rear', 'forearms'])] },
-    { id: 'ul4', name: 'Upper / lower', days: [day('Upper A', UPPER), day('Lower A', LOWER), day('Upper B', UPPER), day('Lower B', LOWER)] },
-    { id: 'torso4', name: 'Torso / limbs', days: [day('Torso A', [...CHEST, ...BACK, ...DELTS, ...CORE]), day('Limbs A', [...LEGS, ...ARMS]), day('Torso B', [...CHEST, ...BACK, ...DELTS, ...CORE]), day('Limbs B', [...LEGS, ...ARMS])] },
-    { id: 'full4', name: 'Full body', days: [day('Full Body A', FULL), day('Full Body B', FULL), day('Full Body C', FULL), day('Full Body D', FULL)] },
+    { id: 'hybrid4', name: 'Upper + legs with arms', note: 'Upper body twice, arms and delts four times', days: [day('Upper A', UPPER), day('Legs + Arms', [...LOWER, ...ARMS]), day('Upper B', UPPER), day('Legs + Delts', [...LEGS_DELTS, 'forearms'])] },
+    { id: 'ul4', name: 'Upper / lower', note: 'The classic, everything twice a week', days: abc(2, ['Upper', UPPER], ['Lower', LOWER]) },
+    { id: 'torso4', name: 'Torso / limbs', note: 'Arms get their own fresh days with legs', days: abc(2, ['Torso', TORSO], ['Limbs', LIMBS]) },
+    { id: 'pp4', name: 'Push + quads / pull + hamstrings', note: 'Pushing and pulling muscles twice each', days: abc(2, ['Push + Quads', PUSH_LEGS], ['Pull + Hamstrings', PULL_LEGS]) },
+    { id: 'pplu4', name: 'Push / pull / legs / upper', note: 'Upper body twice, legs once', days: [day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER), day('Upper', UPPER)] },
+    { id: 'cbaf4', name: 'Chest + back / legs / delts + arms / full', note: 'Focus days plus one full-body day', days: [day('Chest + Back', CHEST_BACK), day('Legs', LOWER), day('Delts + Arms', DELTS_ARMS), day('Full Body', FULL)] },
+    { id: 'full4', name: 'Full body', note: 'A bit of everything every day', days: abc(4, ['Full Body', FULL]) },
   ],
   5: [
-    { id: 'ulu5', name: 'Upper / legs + arm day', days: [day('Upper A', UPPER), day('Legs A', LOWER), day('Upper B', UPPER), day('Legs B', LOWER), day('Upper C', UPPER)] },
-    { id: 'ulppl5', name: 'Upper / lower + push / pull / legs', days: [day('Upper', UPPER), day('Lower', LOWER), day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER)] },
-    { id: 'full5', name: 'Full body', days: ['A', 'B', 'C', 'D', 'E'].map(x => day(`Full Body ${x}`, FULL)) },
+    { id: 'ulu5', name: 'Upper / legs + third upper day', note: 'Upper body three times, legs twice', days: [day('Upper A', UPPER), day('Legs A', LOWER), day('Upper B', UPPER), day('Legs B', LOWER), day('Upper C', UPPER)] },
+    { id: 'ulppl5', name: 'Upper / lower + push / pull / legs', note: 'Everything twice a week', days: [day('Upper', UPPER), day('Lower', LOWER), day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER)] },
+    { id: 'pplul5', name: 'Push / pull / legs + upper / lower', note: 'Everything twice, focus days first', days: [day('Push', PUSH), day('Pull', PULL), day('Legs', LOWER), day('Upper', UPPER), day('Lower', LOWER)] },
+    { id: 'cbaul5', name: 'Chest + back / delts + arms / legs + upper / lower', note: 'Everything twice a week', days: [day('Chest + Back', CHEST_BACK), day('Delts + Arms', DELTS_ARMS), day('Legs', LOWER), day('Upper', UPPER), day('Lower', LOWER)] },
+    { id: 'full5', name: 'Full body', note: 'A few sets of everything every day', days: abc(5, ['Full Body', FULL]) },
+    { id: 'bro5', name: 'One area a day', note: 'Chest, back, legs, delts, arms. Most muscles only once a week', days: [day('Chest', CHEST), day('Back', [...BACK, 'delts_rear']), day('Legs', LOWER), day('Delts', [...DELTS, 'traps', ...CORE]), day('Arms', [...ARMS, ...CORE])] },
   ],
   6: [
-    { id: 'ppl6', name: 'Push / pull / legs + delts', days: [day('Push A', PUSH), day('Pull A', PULL), day('Legs + Delts A', [...LOWER, 'delts_side', 'delts_rear']), day('Push B', PUSH), day('Pull B', PULL), day('Legs + Delts B', [...LOWER, 'delts_side', 'delts_rear'])] },
-    { id: 'ul6', name: 'Upper / lower', days: ['A', 'B', 'C'].flatMap(x => [day(`Upper ${x}`, UPPER), day(`Lower ${x}`, LOWER)]) },
-    { id: 'arnold6', name: 'Chest + back / delts + arms / legs', days: ['A', 'B'].flatMap(x => [day(`Chest + Back ${x}`, [...CHEST, ...BACK]), day(`Delts + Arms ${x}`, [...DELTS, ...ARMS, ...CORE]), day(`Legs ${x}`, LOWER)]) },
+    { id: 'ppl6', name: 'Push / pull / legs + delts', note: 'Everything twice, delts four times', days: abc(2, ['Push', PUSH], ['Pull', PULL], ['Legs + Delts', LEGS_DELTS]) },
+    { id: 'ul6', name: 'Upper / lower', note: 'Everything three times a week', days: abc(3, ['Upper', UPPER], ['Lower', LOWER]) },
+    { id: 'arnold6', name: 'Chest + back / delts + arms / legs', note: 'Everything twice, chest and back together', days: abc(2, ['Chest + Back', CHEST_BACK], ['Delts + Arms', DELTS_ARMS], ['Legs', LOWER]) },
+    { id: 'ppla6', name: 'Push / pull / legs + chest-back / arms / legs', note: 'Two different ways to train everything twice', days: [day('Push', PUSH), day('Pull', PULL), day('Legs A', LOWER), day('Chest + Back', CHEST_BACK), day('Delts + Arms', DELTS_ARMS), day('Legs B', LOWER)] },
+    { id: 'torso6', name: 'Torso / limbs', note: 'Everything three times a week', days: abc(3, ['Torso', TORSO], ['Limbs', LIMBS]) },
+    { id: 'pp6', name: 'Push + quads / pull + hamstrings', note: 'Pushing and pulling muscles three times each', days: abc(3, ['Push + Quads', PUSH_LEGS], ['Pull + Hamstrings', PULL_LEGS]) },
+    { id: 'full6', name: 'Full body', note: 'A few sets of everything every day', days: abc(6, ['Full Body', FULL]) },
   ],
 };
 // Default training weekdays (0 = Monday), spaced to leave recovery time.

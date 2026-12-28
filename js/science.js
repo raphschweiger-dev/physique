@@ -20,6 +20,9 @@ export const REFS = {
   bickel11: ['Bickel et al. 2011', 'Med Sci Sports Exerc', '10.1249/MSS.0b013e318207c15d', 'Trial, 70 adults, 48 weeks'],
   spiering21: ['Spiering et al. 2021', 'J Strength Cond Res', '10.1519/JSC.0000000000003964', 'Review'],
   schoenfeld16f: ['Schoenfeld et al. 2016', 'Sports Medicine', '10.1007/s40279-016-0543-8', 'Meta-analysis on frequency'],
+  ramoscampo24: ['Ramos-Campo et al. 2024', 'J Strength Cond Res', '10.1519/JSC.0000000000004774', 'Meta-analysis, 14 studies on splits vs full body'],
+  ribeiro14: ['Ribeiro et al. 2014', 'Percept Mot Skills', '10.2466/25.29.PMS.119c17z7', 'Trial, 15 men, four warm-ups compared'],
+  viveiros24: ['Viveiros et al. 2024', 'J Bodyw Mov Ther', '10.1016/j.jbmt.2024.08.004', 'Trial, warm-up at 40, 60 or 80%'],
   neves22: ['Neves et al. 2022', 'PLoS ONE', '10.1371/journal.pone.0276154', 'Trial, one leg vs the other'],
   enes24: ['Enes et al. 2024', 'Med Sci Sports Exerc', '10.1249/MSS.0000000000003317', 'Trial, trained men, 12 weeks'],
   enes26: ['Enes et al. 2026', 'J Strength Cond Res', '10.1519/JSC.0000000000005747', 'Trial, trained women, 12 weeks'],
@@ -92,7 +95,13 @@ export const TOPICS = [
     id: 'frequency', group: 'Sets', q: 'How often should I train a muscle?', grade: 'moderate', refs: ['pelland26', 'schoenfeld16f', 'neves22'],
     a: 'As often as you need to fit your sets in. With the same weekly sets, how you split them makes little or no difference to growth.',
     more: 'An older review found twice a week better than once. The newer one, with far more studies, could not tell frequency from no effect. Splitting sets up mostly helps you do them fresh.',
-    app: 'The planner spreads sets so that muscles are ready again by their next session, and aims for at least two sessions for growing muscles.',
+    app: 'The planner spreads sets so that muscles are ready again by their next session, and aims for at least two sessions for growing muscles. Tap a muscle to see how often you could train it, and to set it yourself.',
+  },
+  {
+    id: 'split', group: 'Sets', q: 'Which split is best?', grade: 'moderate', refs: ['ramoscampo24', 'pelland26'],
+    a: 'None in particular. In 14 studies, splits and full-body plans built the same muscle and strength. What counts is that every muscle gets its weekly sets.',
+    more: 'That is also why a split made for you is fine: training your chest every 2 days works if it recovers in that time, and so does twice a week. The studies compare group averages, so none of them tested a split fitted to one person.',
+    app: 'Made for you puts every muscle on the days that suit its recovery. You can also pick a ready-made split or draw your own, and see its score before you use it.',
   },
   {
     id: 'slow', group: 'Your recovery', q: 'My chest recovers slowly. Does it need more sets?', grade: 'weak', refs: ['chen19', 'ferreira17', 'refalo23f', 'enes26'],
@@ -158,6 +167,11 @@ export const TOPICS = [
     a: 'Yes. 90 minutes fits about 24–28 sets with full rest, enough for every muscle on four days. There is no need for longer.',
     more: 'If you’re short on time, supersets of opposing muscles and drop sets save time without costing growth. They feel harder, and supersets may need more recovery.',
     app: 'The plan fills up to your limit, and you can say “45 minutes today” before a workout.',
+  },
+  {
+    id: 'warmup', group: 'In the workout', q: 'Do I need warm-up sets?', grade: 'weak', refs: ['ribeiro14', 'viveiros24'],
+    a: 'A few are enough. In one trial, lifting performance was the same with and without a warm-up. In another, a warm-up set at 80% of the working weight allowed more total work than lighter ones.',
+    app: 'Before a muscle’s first big lift you get one light and one heavier warm-up set, later only the heavier one. They don’t count as sets.',
   },
   {
     id: 'order', group: 'In the workout', q: 'Does exercise order matter?', grade: 'moderate', refs: ['nunes21'],

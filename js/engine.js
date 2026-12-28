@@ -1,7 +1,7 @@
 // Training logic: exercise choice, progression, sessions, rest, weekly review and training blocks.
 // Weekly set targets and the plan itself come from planner.js, recovery estimates from recovery.js.
 import {
-  MUSCLES, TIERS, SLOTS, MUSCLE_SLOTS, SLOT_FALLBACK, SPLITS, TECHNIQUE_LEVELS, EFFORT, REST, REVIEW, DEFAULT_PICKS,
+  MUSCLES, TIERS, SLOTS, MUSCLE_SLOTS, SLOT_FALLBACK, TECHNIQUE_LEVELS, EFFORT, REST, REVIEW, DEFAULT_PICKS,
 } from './data.js';
 import { EXERCISES, EXERCISE } from './library.js';
 import { makePlan, weeklyTargets, RULES, setMinutes, dayMinutes, weekdaysOf } from './planner.js';
@@ -317,6 +317,32 @@ export function progressionTarget(state, ex, nSets, rir, deload, loc) {
   // Beat last time: +1 rep, adjusted when last session's effort differed from this week's target.
   const reps = work.map(s => Math.max(s.reps, Math.min(hi, s.reps + (s.rir ?? rir) + 1 - rir)));
   return { level, weight: topW, reps: pad(reps), action: 'reps', last: lastLine, note: 'Beat last time: add a rep where you can.' };
+}
+
+// ---------- warm-up ----------
+
+// Warm-up sets before the first working set. A muscle's first big lift gets a light and a heavy one, later
+// lifts for a muscle that is already warm only the heavy one, small exercises one light set or none.
+export function warmups(state, ex, weight, warm, loc) {
+  const w = +weight || 0, big = SLOTS[ex.slot].compound, bar = ex.equip === 'barbell' && !/EZ/.test(ex.name) ? BAR : 0;
+  if (w <= 0 || ex.bw || ex.noLoad || ex.equip === 'band') return [];
+  const plan = big ? [...(warm ? [] : [[0.5, 8], ...(w >= 100 ? [[0.65, 5]] : [])]), [0.8, 3]] : warm ? [] : [[0.6, 8]];
+  const steps = weightSteps(state, ex, loc), step = gymStep(state, ex), out = [];
+  for (const [share, reps] of plan) {
+    const x = steps ? [...steps].reverse().find(k => k <= w * share + 1e-9) : Math.max(bar, roundTo(w * share, step));
+    if (x > 0 && x < w * 0.95 && x !== out[out.length - 1]?.w) out.push({ w: x, reps });
+  }
+  return out;
+}
+const BAR = 20;
+const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+// Plates for each side of a 20 kg bar, or null when the weight can't be loaded that way.
+export function platesPerSide(ex, weight) {
+  let left = ((+weight || 0) - BAR) / 2;
+  if (ex.equip !== 'barbell' || /EZ|Trap/i.test(ex.name) || left <= 0) return null;
+  const out = [];
+  for (const p of PLATES) while (left >= p - 1e-9) { out.push(p); left -= p; }
+  return left < 1e-6 ? out : null;
 }
 
 // ---------- rest between sets ----------
@@ -709,4 +735,3 @@ export function completeDay(state, dayIndex) {
 }
 
 export const trainingToday = state => weekdaysOf(state).includes((new Date().getDay() + 6) % 7);
-export const splitsFor = n => SPLITS[n];

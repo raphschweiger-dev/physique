@@ -1,5 +1,5 @@
 // Persistence: everything lives in localStorage on the device, with JSON export/import as backup.
-import { BASELINE_PRIORITIES, SPLITS } from './data.js';
+import { BASELINE_PRIORITIES, SPLITS, MUSCLE } from './data.js';
 import { EXERCISE, setCustom } from './library.js';
 
 const KEY = 'physique.v1';
@@ -13,7 +13,8 @@ export function defaultState() {
     settings: {
       daysPerWeek: 4,
       weekdays: null,                        // training weekdays, 0 = Monday; null = evenly spaced default
-      split: 'auto',                         // auto = the best-scoring split, or a split id
+      split: 'auto',                         // auto = made for you, or the id of a ready-made split or your own
+      freq: {},                              // muscle → sessions a week you asked for; the rest is up to the planner
       location: 'ask',                       // ask | gym | home | anywhere
       home: { bar: true, chair: true, bench: false, bands: false, rings: false, wheel: false, dipbars: false, barbell: false, db: [], kb: [] },
       anywhere: { chair: true, bands: false, backpack: false, backpackMax: 10 },   // a door and a towel are assumed
@@ -29,6 +30,8 @@ export function defaultState() {
     adaptLog: [],                            // what the weekly review changed, and why
     recovery: [],                            // { t, m, v }: how recovered a muscle felt, 0–1
     calibratedAt: null,
+    splits: [],                              // your own splits: { id, name, days: [{ name, muscles }] }
+    notes: {},                               // exercise id → your note, e.g. the seat height
     exPrefs: {},                             // `${location}:${movement}` → exercises you picked, latest first
     favs: [], hidden: [], custom: [],
     sessions: [],
@@ -75,16 +78,20 @@ export function migrate(input) {
       home: { ...d.settings.home, ...s.settings?.home },
       anywhere: { ...d.settings.anywhere, ...s.settings?.anywhere },
       gymSteps: { ...d.settings.gymSteps, ...s.settings?.gymSteps },
+      freq: { ...s.settings?.freq },
     },
     priorities: { ...d.priorities, ...s.priorities },
     meso: { ...d.meso, ...s.meso },
     planWeek: { ...d.planWeek, ...s.planWeek },
     offsets: { ...s.offsets },
     exPrefs: { ...s.exPrefs },
+    notes: { ...s.notes },
     seen: { ...s.seen },
   };
-  for (const k of ['recovery', 'adaptLog', 'favs', 'hidden', 'custom', 'sessions', 'measurements', 'deleted']) if (!Array.isArray(out[k])) out[k] = [];
+  for (const k of ['recovery', 'adaptLog', 'favs', 'hidden', 'custom', 'sessions', 'measurements', 'deleted', 'splits']) if (!Array.isArray(out[k])) out[k] = [];
   out.recovery = out.recovery.filter(r => r && r.t > 0 && r.m && r.v >= 0 && r.v <= 1);
+  out.splits = out.splits.filter(x => x?.id && Array.isArray(x.days) && SPLITS[x.days.length])
+    .map(x => ({ id: x.id, name: String(x.name || 'My split'), days: x.days.map((d, i) => ({ name: String(d?.name || `Day ${i + 1}`), muscles: (d?.muscles || []).filter(m => MUSCLE[m]) })) }));
   if (!SPLITS[out.settings.daysPerWeek]) out.settings.daysPerWeek = d.settings.daysPerWeek;
   return out;
 }

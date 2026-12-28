@@ -2,11 +2,12 @@
 import { MUSCLES, MUSCLE, TIERS, LOCATIONS, SLOTS, DAY_NAMES, PRESETS, TIER_ORDER } from '../data.js';
 import { EXERCISE, EXERCISES } from '../library.js';
 import * as E from '../engine.js';
-import { auditPlan, planByMuscle, dayMinutes, rankSplits, splitName, weekdaysOf, RULES } from '../planner.js';
+import { auditPlan, dayMinutes, splitName, weekdaysOf, weekMatrix, scorePlan, betterWeekdays, isOwn, MINE, RULES } from '../planner.js';
 import { bodyMap } from '../body.js';
 import { S, ui, esc, icon, seg, plural, muscleOrder, tierOf, phasePill, effortLine, sheetHead, rootFor, getPath, shortDate } from '../ctx.js';
 import { daySets } from './today.js';
 import { swapOptions, swapRows } from './workout.js';
+import { weekGrid, gridLegend, DAY_COUNTS } from './split.js';
 
 const LEVEL_ICON = { ok: 'check', info: 'info', warn: 'warn' };
 
@@ -14,9 +15,9 @@ export function viewPlan() {
   const plan = E.ensurePlan(S), cal = E.isCalibrating(S.meso), easy = E.isDeload(S.meso);
   const audit = auditPlan(S, plan, { mapOf: E.planMap(S, ui.planLoc), stretch: E.hasStretch(S, ui.planLoc) });
   const bad = audit.filter(a => a.level === 'warn').length;
-  const rows = planByMuscle(S, plan, E.planMap(S, ui.planLoc)).sort((a, b) => muscleOrder(a.m, b.m));
+  const rows = weekMatrix(S, plan, E.planMap(S, ui.planLoc)).sort((a, b) => muscleOrder(a.m, b.m)), better = ui.wd ? null : betterWeekdays(S, plan);
   const wd = weekdaysOf(S), n = S.settings.daysPerWeek;
-  return `<header class="top"><div><p class="eyebrow">${n} days a week · ${esc(splitName(plan))}</p><h1>Plan</h1></div>${phasePill()}</header>
+  return `<header class="top"><div><p class="eyebrow">${n} days a week · ${esc(splitName(plan, S))}</p><h1>Plan</h1></div>${phasePill()}</header>
     <button class="card link-card" data-act="library"><span class="loc-ic">${icon('search', 24)}</span><span class="lr-main"><b>Exercise library</b><span class="muted">${EXERCISES.length} exercises, or add your own</span></span>${icon('chevron', 16)}</button>
     <section class="card">
       <div class="card-head"><h3>${cal ? 'Calibration' : easy ? 'Easy week' : `Training block ${S.meso.number}`}</h3><span class="muted">${cal ? `week ${S.meso.week} of ${E.CALIBRATION_WEEKS}` : easy ? '' : `week ${S.meso.week}`}</span></div>
@@ -37,33 +38,35 @@ export function viewPlan() {
     <section class="card">
       <h3>Schedule</h3>
       <h4 class="sub">Days per week</h4>
-      <div class="seg">${[2, 3, 4, 5, 6].map(k => `<button class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-act="days" data-v="${k}">${k}</button>`).join('')}</div>
+      <div class="seg">${DAY_COUNTS.map(k => `<button class="${n === k ? 'on' : ''}" aria-pressed="${n === k}" data-act="days" data-v="${k}">${k}</button>`).join('')}</div>
+      <button class="btn text small left" data-act="compare-days">Compare 2 to 6 days</button>
       <h4 class="sub">Training days</h4>
       <div class="wdays">${DAY_NAMES.map((d, i) => `<button class="${wd.includes(i) ? 'on' : ''}" aria-pressed="${wd.includes(i)}" data-act="weekday" data-v="${i}">${d}</button>`).join('')}</div>
       <p class="hint tight">${ui.wd ? `Pick ${n} days. ${plural(ui.wd.length, 'day')} chosen.` : 'Used to give every muscle enough time between sessions.'}</p>
+      ${better ? `<div class="tip">${icon('info', 18)}<div><p>${better.days.map(i => DAY_NAMES[i]).join(', ')} would give your muscles more time to recover (score +${Math.round(better.gain)}).</p><button class="btn small ghost" data-act="use-days" data-v="${better.days.join(',')}">Use these days</button></div></div>` : ''}
       <h4 class="sub">Split</h4>
-      <button class="list-row boxed" data-act="splits"><span class="lr-main"><b>${esc(splitName(plan))}</b><span class="muted">${S.settings.split === 'auto' ? 'chosen for you' : 'your choice'} · score ${plan.score} of 100</span></span>${icon('chevron', 16)}</button>
+      <button class="list-row boxed" data-act="splits"><span class="lr-main"><b>${esc(splitName(plan, S))}</b><span class="muted">${plan.split === MINE ? 'built around your recovery' : isOwn(S) ? 'drawn by you' : 'ready-made'} · score ${Math.round(scorePlan(S, plan))} of 100</span></span>${icon('chevron', 16)}</button>
     </section>
     <div class="section-head"><h2>The week</h2>${seg('ui.planLoc', Object.entries(LOCATIONS), { small: true, label: 'Location' })}</div>
-    ${plan.days.map(d => dayCard(d)).join('')}
+    ${plan.days.map((d, i) => dayCard(d, DAY_NAMES[wd[i]])).join('')}
     <div class="row wrap end"><button class="btn small ghost" data-act="rebuild">Rebuild plan</button></div>
     <p class="hint">Tap an exercise to change it, its sets or its place. Rebuilding makes a fresh plan from your priorities, time and recovery, and keeps your exercise picks.</p>
     <section class="card flush">
-      <div class="card-head pad"><h3>Weekly sets per muscle</h3><button class="btn small ghost" data-act="priorities">Edit priorities</button></div>
-      <div class="ttable">
-        <div class="tt-row head"><span>Muscle</span><span>Target</span><span>Plan</span><span>Days</span></div>
-        ${rows.map(r => `<button class="tt-row" data-act="muscle" data-m="${r.m}"><span>${esc(MUSCLE[r.m].name)} <span class="tier-dot t-${tierOf(r.m)}">${tierOf(r.m) === 'indirect' ? 'Indirect' : TIERS[tierOf(r.m)].label}</span></span>
-          <span>${r.target || '–'}${S.offsets[r.m] && r.target ? `<span class="adj">${S.offsets[r.m] > 0 ? '+' : ''}${S.offsets[r.m]}</span>` : ''}</span><span>${E.fmtSets(r.sets)}</span><span>${r.touched ? `${r.touched}×` : '–'}</span></button>`).join('')}
-      </div>
+      <div class="card-head pad"><h3>Sets per muscle and day</h3><button class="btn small ghost" data-act="priorities">Edit priorities</button></div>
+      ${TIER_ORDER.map(t => [t, rows.filter(r => tierOf(r.m) === t)]).filter(([, list]) => list.length).map(([t, list], k) => {
+        const grid = weekGrid(list, plan.days, plan.days.map((_, i) => wd[i] ?? i), { row: 'muscle', top: !k });
+        return `<h4 class="wg-tier">${t === 'indirect' ? 'From compound lifts' : TIERS[t].label}</h4>${grid}`;
+      }).join('')}
+      ${gridLegend()}
     </section>
     ${S.adaptLog.length ? `<section class="card"><div class="card-head"><h3>What changed and why</h3></div><ul class="log">${[...S.adaptLog].reverse().slice(0, 12).map(a => `<li><b>${esc(MUSCLE[a.m].name)}: ${a.from} → ${a.to} sets</b><span class="muted">${shortDate(a.t)}. ${esc(a.why)}</span></li>`).join('')}</ul></section>` : ''}
     <p class="hint">A set counts 1 for the main muscle, ½ for clear helpers and ¼ for minor ones. ${RULES.soft}–${RULES.cap} sets per muscle and session is plenty.</p>`;
 }
 
-function dayCard(d) {
+function dayCard(d, wd) {
   const done = S.planWeek.done.includes(d.index);
   return `<section class="card flush day${done ? ' done' : ''}">
-    <div class="card-head pad"><h3>${done ? icon('check', 18) : ''}${esc(d.name)}</h3><span class="muted">${Math.round(dayMinutes(d))} min · ${daySets(d)} sets</span></div>
+    <div class="card-head pad"><h3>${done ? icon('check', 18) : ''}${esc(d.name)}</h3><span class="muted">${wd ? `${wd} · ` : ''}${Math.round(dayMinutes(d))} min · ${daySets(d)} sets</span></div>
     ${E.dayExercises(S, d.index, ui.planLoc).map(({ s, ex, sets, index }) => `<button class="list-row" data-act="plan-slot" data-d="${d.index}" data-s="${index}">
       <span class="lr-main"><b>${esc(ex.name)}</b><span class="muted">${esc(MUSCLE[s.muscle].name)}</span></span><span class="sets-n">${sets} ×</span></button>`).join('')}
     <button class="btn text small add" data-act="browse" data-mode="plan" data-d="${d.index}">${icon('plus', 16)} Add exercise</button></section>`;
@@ -82,15 +85,6 @@ export function planSlotSheet() {
     ${swapRows(swapOptions(s.slot, ui.planLoc, cur), cur, o => `data-act="plan-pick" data-ex="${o.id}"`)}
     <button class="btn ghost big" data-act="browse" data-mode="plan-swap" data-d="${d}" data-s="${k}">${icon('search', 18)} Browse all exercises</button>
     <button class="btn text danger" data-act="slot-remove">Remove from plan</button>`;
-}
-
-export function splitSheet() {
-  const ranked = rankSplits(S), auto = S.settings.split === 'auto';
-  return `${sheetHead('Weekly split', `${S.settings.daysPerWeek} days a week`)}
-    <p class="hint">Each split was filled for your priorities, time and recovery, then scored: do all muscles get their sets, spread well, on recovered muscles? With equal weekly sets, splits build the same muscle, so pick what you enjoy when scores are close.</p>
-    <button class="list-row${auto ? ' sel' : ''}" data-act="split" data-v="auto"><span class="lr-main"><b>Best score</b><span class="muted">Let the app choose</span></span>${auto ? icon('check', 18) : ''}</button>
-    ${ranked.map(({ split, score }) => `<button class="list-row${S.settings.split === split.id ? ' sel' : ''}" data-act="split" data-v="${split.id}">
-      <span class="lr-main"><b>${esc(split.name)}</b><span class="muted">${split.days.map(d => esc(d.name)).join(' · ')}</span></span><span class="score">${Math.round(score)}</span></button>`).join('')}`;
 }
 
 // ---------- priorities ----------
