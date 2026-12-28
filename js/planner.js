@@ -26,6 +26,7 @@ export const RULES = {
   workSec: 40,        // one working set
 };
 const TIRED = 0.75;       // expected readiness below this is flagged
+const SHORT = 0.85;       // below this share of its weekly target a muscle is flagged
 const WEIGHT = { priority: 3, grow: 1.8, maintain: 1, indirect: 0 };
 const FLOOR_WEIGHT = 5;   // the first few sets of any muscle beat extra sets for a priority muscle
 
@@ -190,7 +191,9 @@ function fill(split, state, targets, est, cap) {
     const sessions = X[id].map((n, d) => ({ n, d, h: hours[d] })).filter(x => x.n > 0);
     return steadyReadiness(est[id], sessions).some((r, i) => D[id][sessions[i].d] > 0 && r < TIRED);
   }).length;
-  return { days, score: max ? Math.max(0, (100 * total) / max - early) : 0, X, D };
+  // Muscles short of their weekly sets cost half a point, so the choice of split agrees with the plan check.
+  const short = MUSCLES.filter(({ id }) => targets[id] && X[id].reduce((a, b) => a + b, 0) < targets[id] * SHORT).length;
+  return { days, score: max ? Math.max(0, (100 * total) / max - early - short / 2) : 0, X, D };
 }
 
 // Order within a session: priority muscles first, big lifts before single-muscle work.
@@ -277,7 +280,7 @@ export function auditPlan(state, plan, { mapOf, stretch } = {}) {
   add('muscles', none.length ? null : true, `${direct} of ${rows.length} muscles trained directly`,
     `${helped} more get work from compound lifts.${none.length ? ` Nothing trains your ${list(none.map(r => r.m))}. Fine if you don’t care about growing ${none.length === 1 ? 'it' : 'them'}.` : ''}`, none.map(r => r.m));
 
-  const low = wanted.filter(r => r.sets < r.target * 0.85);
+  const low = wanted.filter(r => r.sets < r.target * SHORT);
   add('volume', !low.length, low.length ? `${low.length} below their weekly target` : 'Every muscle reaches its weekly sets',
     low.length ? `Short on sets: ${low.map(r => `${MUSCLE[r.m].name.toLowerCase()} ${fmt(r.sets)} of ${r.target}`).join(', ')}. More time or another day would fix it.` : `${wanted.length} muscles at 85% of target or more.`, low.map(r => r.m));
 

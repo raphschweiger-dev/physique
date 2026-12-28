@@ -11,9 +11,9 @@ export function viewScience() {
       <h3>In short</h3>
       <ul class="points">
         <li>10–20 hard sets a week for muscles you want to grow, 2–4 sets per exercise.</li>
-        <li>Full reps with a good stretch. Long partials are equal, short partials are worse.</li>
+        <li>Full reps with a good stretch. Long partials are equal, short partials probably a bit worse.</li>
         <li>Stop 1–2 reps short of failure.</li>
-        <li>Rest 1½–3 minutes. More doesn’t add growth.</li>
+        <li>Rest 1½–2 minutes for small exercises, 2½–3 for big lifts.</li>
         <li>Recovery decides when you train a muscle again. Your strength trend decides its sets.</li>
       </ul>
     </section>

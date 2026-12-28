@@ -55,10 +55,10 @@ is, and 62 linked studies. In short:
 |---|---|---|
 | Sets per week | 10–20 hard sets per muscle, helpers count ½ | Pelland 2026, ACSM 2026 |
 | Sets per exercise | 2–4 all work, up to about 11 per muscle and session | Krieger 2010, Remmert 2026 |
-| Range of motion | full reps; long partials equal them, short partials are worse | Gschneidner 2025, Wolf 2025 |
+| Range of motion | full reps; long partials equal them, short partials are probably a bit worse | Gschneidner 2025, Wolf 2025, Strey 2026 |
 | Effort | 1–2 reps short of failure | Refalo 2024, Robinson 2024 |
 | Rest | 1½–2 min for small exercises, 2½–3 for big lifts | Singer 2024, Rosa 2023 |
-| Frequency | whatever fits your sets, usually twice or more | Pelland 2026 |
+| Frequency | whatever fits your sets, usually twice or more; little effect of its own | Pelland 2026 |
 | Easy weeks | only when your log calls for one | Coleman 2024 |
 
 Where no study gives a number, the page says that it is the app's own rule.

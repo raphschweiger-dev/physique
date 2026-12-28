@@ -1,5 +1,5 @@
 // The plan: training block, plan check, days with their exercises, targets and the log of changes.
-import { MUSCLES, MUSCLE, TIERS, LOCATIONS, SLOTS, DAY_NAMES, PRESETS, TIER_ORDER, REVIEW } from '../data.js';
+import { MUSCLES, MUSCLE, TIERS, LOCATIONS, SLOTS, DAY_NAMES, PRESETS, TIER_ORDER } from '../data.js';
 import { EXERCISE, EXERCISES } from '../library.js';
 import * as E from '../engine.js';
 import { auditPlan, planByMuscle, dayMinutes, rankSplits, splitName, weekdaysOf, RULES } from '../planner.js';
@@ -23,7 +23,7 @@ export function viewPlan() {
       <p class="effort">${effortLine()}</p>
       <p class="hint">${cal ? 'Moderate, steady sets while the app learns how fast each muscle recovers. After two weeks it rebuilds the plan with your numbers.'
         : easy ? 'A new block starts after this week.'
-          : `Your sets stay steady. After about ${Math.round(REVIEW.wait / 7)} weeks, muscles that are recovered but not getting stronger get 2 more. There is no fixed deload: the app suggests an easy week when your log calls for one.`}</p>
+          : `Your sets stay steady. After a month or two, muscles that are recovered but not getting stronger get 2 more. There is no fixed deload: the app suggests an easy week when your log calls for one.`}</p>
       <div class="row wrap">
         ${cal ? '' : `<button class="btn small ${S.calibratedAt ? 'ghost' : 'primary'}" data-act="calibrate">${S.calibratedAt ? 'Calibrate again' : 'Start calibration'}</button>`}
         ${easy ? '' : '<button class="btn small ghost" data-act="deload-now">Easy week now</button>'}

@@ -10,6 +10,9 @@ import { quality } from './workout.js';
 const Q_TEXT = { 5: 'Excellent for growth', 4: 'Very good for growth', 3: 'Good for growth', 2: 'Works, but there are better options', 1: 'Mostly for variety or no equipment' };
 const LEN_TEXT = { long: 'Hard in the stretched position', mid: 'Hardest in the middle of the movement', short: 'Hardest in the squeezed position' };
 
+// Without a search, the list runs muscle by muscle from the chest down, best exercises first.
+const order = e => MUSCLES.findIndex(m => m.id === SLOTS[e.slot].muscle);
+
 function results() {
   const f = ui.lib;
   let list = EXERCISES.filter(e => !S.hidden.includes(e.id) || f.hidden);
@@ -18,7 +21,7 @@ function results() {
   else if (f.loc !== 'all') list = list.filter(e => (f.loc === 'gym' ? e.locs.includes('gym') : E.available(S, e, f.loc)));
   if (f.equip) list = list.filter(e => e.equip === f.equip);
   if (f.fav) list = list.filter(e => S.favs.includes(e.id));
-  return f.q.trim() ? search(f.q, list) : [...list].sort((a, b) => b.q - a.q || (a.lib ? 1 : 0) - (b.lib ? 1 : 0) || a.name.localeCompare(b.name));
+  return f.q.trim() ? search(f.q, list) : [...list].sort((a, b) => order(a) - order(b) || b.q - a.q || (a.lib ? 1 : 0) - (b.lib ? 1 : 0) || a.name.localeCompare(b.name));
 }
 
 export function libraryList() {
